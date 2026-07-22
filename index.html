@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Expense & Budget Visualizer</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+</head>
+<body>
+
+  <!-- HEADER -->
+  <header class="header">
+    <h1 class="header__title">💸 Budget Tracker</h1>
+    <button class="btn-theme" id="themeToggle" aria-label="Toggle dark/light mode">🌙</button>
+  </header>
+
+  <main class="container">
+
+    <!-- BALANCE CARD -->
+    <section class="balance-card" aria-label="Total balance">
+      <p class="balance-card__label">Total Balance</p>
+      <p class="balance-card__amount" id="totalBalance">Rp 0</p>
+    </section>
+
+    <!-- ADD TRANSACTION FORM -->
+    <section class="card" aria-label="Add transaction">
+      <h2 class="card__title">Add Transaction</h2>
+
+      <form id="transactionForm" novalidate>
+
+        <div class="form-group">
+          <label class="form-label" for="itemName">Item Name</label>
+          <input
+            class="form-input"
+            type="text"
+            id="itemName"
+            autocomplete="off"
+          />
+          <span class="form-error" id="itemNameError"></span>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="amount">Amount (Rp)</label>
+          <input
+            class="form-input"
+            type="number"
+            id="amount"
+           
+            min="1"
+          />
+          <span class="form-error" id="amountError"></span>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="category">Category</label>
+          <div class="select-row">
+            <select class="form-input form-select" id="category">
+              <option value="">-- Select category --</option>
+              <option value="Food">🍔 Food</option>
+              <option value="Transport">🚌 Transport</option>
+              <option value="Fun">🎮 Fun</option>
+            </select>
+            <button type="button" class="btn btn--outline btn--sm" id="addCategoryBtn" title="Add custom category">+ New</button>
+          </div>
+          <span class="form-error" id="categoryError"></span>
+        </div>
+
+        <!-- Custom category inline input (hidden by default) -->
+        <div class="form-group" id="customCategoryGroup" hidden>
+          <label class="form-label" for="customCategory">New Category Name</label>
+          <div class="select-row">
+            <input
+              class="form-input"
+              type="text"
+              id="customCategory"
+              placeholder="e.g. Health, Shopping…"
+              autocomplete="off"
+            />
+            <button type="button" class="btn btn--outline btn--sm" id="saveCategoryBtn">Save</button>
+            <button type="button" class="btn btn--ghost btn--sm" id="cancelCategoryBtn">✕</button>
+          </div>
+          <span class="form-error" id="customCategoryError"></span>
+        </div>
+
+        <button class="btn btn--primary btn--full" type="submit">Add Transaction</button>
+      </form>
+    </section>
+
+    <!-- TRANSACTION LIST -->
+    <section class="card" aria-label="Transaction list">
+      <div class="list-header">
+        <h2 class="card__title">Transactions</h2>
+
+        <!-- SORT CONTROLS -->
+        <div class="sort-controls">
+          <label class="sort-label" for="sortBy">Sort:</label>
+          <select class="form-input form-select sort-select" id="sortBy">
+            <option value="date-desc">Latest</option>
+            <option value="date-asc">Oldest</option>
+            <option value="amount-desc">Amount ↓</option>
+            <option value="amount-asc">Amount ↑</option>
+            <option value="category-asc">Category A–Z</option>
+            <option value="category-desc">Category Z–A</option>
+          </select>
+        </div>
+      </div>
+
+      <ul class="transaction-list" id="transactionList">
+        <li class="transaction-empty" id="emptyState">No transactions yet. Add one above!</li>
+      </ul>
+    </section>
+
+    <!-- PIE CHART -->
+    <section class="card" aria-label="Spending chart">
+      <h2 class="card__title">Spending by Category</h2>
+      <div class="chart-wrapper">
+        <canvas id="spendingChart" aria-label="Pie chart showing spending distribution"></canvas>
+      </div>
+      <p class="chart-empty" id="chartEmpty">Add transactions to see your spending breakdown.</p>
+    </section>
+
+  </main>
+
+  <footer class="footer">
+    <p>Built with  by Zain Irsyaad · RevoU CodingCamp 2026</p>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
