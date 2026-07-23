@@ -489,3 +489,38 @@ body {
     font-size: 2.4rem;
   }
 }
+
+/* ============================================================
+   MONTH FILTER (added feature)
+   ============================================================ */
+.month-filter {
+  padding: 14px 16px;
+}
+
+.month-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: space-between;
+}
+
+.month-picker {
+  flex: 1;
+  text-align: center;
+  font-weight: 600;
+  font-size: 0.9rem;
+  padding: 8px 10px;
+  cursor: pointer;
+}
+
+.month-total {
+  margin-top: 10px;
+  text-align: center;
+  font-size: 0.9rem;
+  color: var(--color-text-muted);
+}
+
+.month-total strong {
+  color: var(--color-danger);
+  font-size: 1rem;
+}

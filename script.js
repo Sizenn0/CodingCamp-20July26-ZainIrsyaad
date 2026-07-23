@@ -28,6 +28,28 @@ let customCategories = [];
 
 let chart = null; // Chart.js instance
 
+/** Convert a Date object to "YYYY-MM" string */
+function toYearMonth(d) {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  return `${y}-${m}`;
+}
+
+/** Return transactions that belong to activeMonth */
+function getFilteredTransactions() {
+  return transactions.filter((t) => {
+    // t.date is a timestamp (ms). Convert to "YYYY-MM" and compare.
+    return toYearMonth(new Date(t.date)) === activeMonth;
+  });
+}
+
+/**
+ * Active month in "YYYY-MM" format — controls which transactions are shown.
+ * Defaults to the current month on load.
+ * @type {string}
+ */
+let activeMonth = toYearMonth(new Date());
+
 // ─── DOM REFS ─────────────────────────────────────────────────────────────────
 
 const $ = (id) => document.getElementById(id);
@@ -50,11 +72,21 @@ const customCategoryInput = $('customCategory');
 const saveCategoryBtn     = $('saveCategoryBtn');
 const cancelCategoryBtn   = $('cancelCategoryBtn');
 
+// Month filter DOM refs
+const monthPicker  = $('monthPicker');
+const prevMonthBtn = $('prevMonth');
+const nextMonthBtn = $('nextMonth');
+const monthTotalEl = $('monthTotal');
+
+// Date input in form
+const inputDate = $('txnDate');
+
 // Error span refs
 const errors = {
   itemName:       $('itemNameError'),
   amount:         $('amountError'),
   category:       $('categoryError'),
+  txnDate:        $('txnDateError'),
   customCategory: $('customCategoryError'),
 };
 
@@ -64,6 +96,10 @@ function init() {
   loadData();
   applyStoredTheme();
   renderCategories();
+  // Set default date input to today
+  inputDate.value = new Date().toISOString().slice(0, 10);
+  // Sync month picker to activeMonth
+  monthPicker.value = activeMonth;
   renderAll();
   attachEventListeners();
 }
@@ -188,7 +224,7 @@ function saveCustomCategory() {
 
 function clearErrors() {
   Object.values(errors).forEach((el) => (el.textContent = ''));
-  [inputName, inputAmount, selectCategory].forEach((el) => el.classList.remove('is-error'));
+  [inputName, inputAmount, inputDate, selectCategory].forEach((el) => el.classList.remove('is-error'));
 }
 
 function validate() {
@@ -207,6 +243,12 @@ function validate() {
     valid = false;
   }
 
+  if (!inputDate.value) {
+    errors.txnDate.textContent = 'Date is required.';
+    inputDate.classList.add('is-error');
+    valid = false;
+  }
+
   if (!selectCategory.value) {
     errors.category.textContent = 'Please select a category.';
     selectCategory.classList.add('is-error');
@@ -218,16 +260,26 @@ function validate() {
 
 // ─── TRANSACTIONS ─────────────────────────────────────────────────────────────
 
-function addTransaction(name, amount, category) {
+function addTransaction(name, amount, category, dateStr) {
+  // dateStr is "YYYY-MM-DD". Convert to noon local time to avoid timezone shifting the day.
+  const txnDate = new Date(`${dateStr}T12:00:00`);
   const txn = {
     id:       crypto.randomUUID(),
     name:     name.trim(),
     amount:   parseFloat(amount),
     category,
-    date:     Date.now(),
+    date:     txnDate.getTime(),
   };
-  transactions.unshift(txn); // newest first in array
+  transactions.unshift(txn);
   saveTransactions();
+
+  // Switch active month to the month of the new transaction so user sees it immediately
+  const txnMonth = toYearMonth(txnDate);
+  if (activeMonth !== txnMonth) {
+    activeMonth = txnMonth;
+    monthPicker.value = activeMonth;
+  }
+
   renderAll();
 }
 
@@ -240,19 +292,23 @@ function deleteTransaction(id) {
 // ─── SORT (OPT-2) ─────────────────────────────────────────────────────────────
 
 function getSortedTransactions() {
-  const list = [...transactions];
+  return getSortedFromList(transactions);
+}
+
+function getSortedFromList(list) {
+  const copy = [...list];
   const val  = sortBy.value;
 
   switch (val) {
-    case 'date-asc':      list.sort((a, b) => a.date     - b.date);     break;
-    case 'date-desc':     list.sort((a, b) => b.date     - a.date);     break;
-    case 'amount-asc':    list.sort((a, b) => a.amount   - b.amount);   break;
-    case 'amount-desc':   list.sort((a, b) => b.amount   - a.amount);   break;
-    case 'category-asc':  list.sort((a, b) => a.category.localeCompare(b.category)); break;
-    case 'category-desc': list.sort((a, b) => b.category.localeCompare(a.category)); break;
-    default:              list.sort((a, b) => b.date - a.date);
+    case 'date-asc':      copy.sort((a, b) => a.date     - b.date);     break;
+    case 'date-desc':     copy.sort((a, b) => b.date     - a.date);     break;
+    case 'amount-asc':    copy.sort((a, b) => a.amount   - b.amount);   break;
+    case 'amount-desc':   copy.sort((a, b) => b.amount   - a.amount);   break;
+    case 'category-asc':  copy.sort((a, b) => a.category.localeCompare(b.category)); break;
+    case 'category-desc': copy.sort((a, b) => b.category.localeCompare(a.category)); break;
+    default:              copy.sort((a, b) => b.date - a.date);
   }
-  return list;
+  return copy;
 }
 
 // ─── RENDER ───────────────────────────────────────────────────────────────────
@@ -264,12 +320,19 @@ function renderAll() {
 }
 
 function renderBalance() {
-  const total = transactions.reduce((sum, t) => sum + t.amount, 0);
-  totalBalanceEl.textContent = formatRp(total);
+  // totalBalance shows ALL-TIME total
+  const allTotal = transactions.reduce((sum, t) => sum + t.amount, 0);
+  totalBalanceEl.textContent = formatRp(allTotal);
+
+  // monthTotal shows only the active month
+  const monthFiltered = getFilteredTransactions();
+  const monthSum = monthFiltered.reduce((sum, t) => sum + t.amount, 0);
+  monthTotalEl.textContent = formatRp(monthSum);
 }
 
 function renderList() {
-  const sorted = getSortedTransactions();
+  const filtered = getFilteredTransactions();
+  const sorted   = getSortedFromList(filtered);
 
   if (sorted.length === 0) {
     transactionList.innerHTML = '';
@@ -307,7 +370,7 @@ function renderList() {
 
 function getCategoryTotals() {
   const totals = {};
-  transactions.forEach(({ category, amount }) => {
+  getFilteredTransactions().forEach(({ category, amount }) => {
     totals[category] = (totals[category] || 0) + amount;
   });
   return totals;
@@ -444,11 +507,13 @@ function attachEventListeners() {
 
     if (!validate()) return;
 
-    addTransaction(inputName.value, inputAmount.value, selectCategory.value);
+    addTransaction(inputName.value, inputAmount.value, selectCategory.value, inputDate.value);
 
     // Reset form
     form.reset();
     selectCategory.value = '';
+    // Reset date to today after submit
+    inputDate.value = new Date().toISOString().slice(0, 10);
     clearErrors();
   });
 
@@ -460,6 +525,10 @@ function attachEventListeners() {
   inputAmount.addEventListener('input', () => {
     errors.amount.textContent = '';
     inputAmount.classList.remove('is-error');
+  });
+  inputDate.addEventListener('change', () => {
+    errors.txnDate.textContent = '';
+    inputDate.classList.remove('is-error');
   });
   selectCategory.addEventListener('change', () => {
     errors.category.textContent = '';
@@ -479,6 +548,28 @@ function attachEventListeners() {
 
   // Theme toggle
   themeToggle.addEventListener('click', toggleTheme);
+
+  // Month navigation
+  monthPicker.addEventListener('change', () => {
+    activeMonth = monthPicker.value;
+    renderAll();
+  });
+
+  prevMonthBtn.addEventListener('click', () => {
+    const [y, m] = activeMonth.split('-').map(Number);
+    const d = new Date(y, m - 2); // go back 1 month (m-1 is current, m-2 is prev)
+    activeMonth = toYearMonth(d);
+    monthPicker.value = activeMonth;
+    renderAll();
+  });
+
+  nextMonthBtn.addEventListener('click', () => {
+    const [y, m] = activeMonth.split('-').map(Number);
+    const d = new Date(y, m); // m is already +1 because months are 0-indexed
+    activeMonth = toYearMonth(d);
+    monthPicker.value = activeMonth;
+    renderAll();
+  });
 
   // Custom category controls
   addCategoryBtn.addEventListener('click', showCustomCategoryInput);

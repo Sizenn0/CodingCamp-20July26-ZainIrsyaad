@@ -53,6 +53,16 @@
         </div>
 
         <div class="form-group">
+          <label class="form-label" for="txnDate">Date</label>
+          <input
+            class="form-input"
+            type="date"
+            id="txnDate"
+          />
+          <span class="form-error" id="txnDateError"></span>
+        </div>
+
+        <div class="form-group">
           <label class="form-label" for="category">Category</label>
           <div class="select-row">
             <select class="form-input form-select" id="category">
@@ -85,6 +95,16 @@
 
         <button class="btn btn--primary btn--full" type="submit">Add Transaction</button>
       </form>
+    </section>
+
+    <!-- MONTH FILTER -->
+    <section class="card month-filter" aria-label="Month filter">
+      <div class="month-nav">
+        <button class="btn btn--outline btn--sm" id="prevMonth" aria-label="Previous month">&#8592; Prev</button>
+        <input class="form-input month-picker" type="month" id="monthPicker" aria-label="Select month" />
+        <button class="btn btn--outline btn--sm" id="nextMonth" aria-label="Next month">Next &#8594;</button>
+      </div>
+      <p class="month-total">Total: <strong id="monthTotal">Rp 0</strong></p>
     </section>
 
     <!-- TRANSACTION LIST -->
