@@ -2,7 +2,7 @@
 
 ## Status Legend
 - [x] Completed
-- [~] Not started
+- [ ] Not started
 
 ---
 
