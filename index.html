@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Expense & Budget Visualizer</title>
+  <title>Pengingat boros seseorang</title>
   <link rel="stylesheet" href="style.css" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 </head>
@@ -11,7 +11,7 @@
 
   <!-- HEADER -->
   <header class="header">
-    <h1 class="header__title">💸 Budget Tracker</h1>
+    <h1 class="header__title">Web Orang Boros</h1>
     <button class="btn-theme" id="themeToggle" aria-label="Toggle dark/light mode">🌙</button>
   </header>
 
@@ -21,6 +21,54 @@
     <section class="balance-card" aria-label="Total balance">
       <p class="balance-card__label">Total Balance</p>
       <p class="balance-card__amount" id="totalBalance">Rp 0</p>
+    </section>
+
+    <!-- MONTH FILTER -->
+    <section class="card month-filter" aria-label="Month filter">
+      <div class="month-nav">
+        <button class="btn btn--outline btn--sm" id="prevMonth" aria-label="Previous month">&#8592; Prev</button>
+        <input class="form-input month-picker" type="month" id="monthPicker" aria-label="Select month" />
+        <button class="btn btn--outline btn--sm" id="nextMonth" aria-label="Next month">Next &#8594;</button>
+      </div>
+      <p class="month-total">Pengeluaran: <strong id="monthTotal">Rp 0</strong></p>
+
+      <!-- BUDGET INPUT -->
+      <div class="budget-row">
+        <div class="budget-input-group">
+          <label class="form-label" for="budgetInput">Anggaran Bulan Ini</label>
+          <div class="select-row">
+            <input
+              class="form-input"
+              type="number"
+              id="budgetInput"
+              placeholder="Contoh: 1500000"
+              min="0"
+              aria-label="Set monthly budget"
+            />
+            <button class="btn btn--outline btn--sm" id="saveBudgetBtn">Simpan</button>
+          </div>
+          <span class="form-error" id="budgetError"></span>
+        </div>
+        <div class="budget-summary" id="budgetSummary" hidden>
+          <div class="budget-summary__row">
+            <span>Anggaran</span>
+            <span id="budgetAmount">Rp 0</span>
+          </div>
+          <div class="budget-summary__row">
+            <span>Pengeluaran</span>
+            <span id="budgetSpent">Rp 0</span>
+          </div>
+          <div class="budget-summary__divider"></div>
+          <div class="budget-summary__row budget-summary__remaining">
+            <span id="budgetRemainingLabel">Sisa</span>
+            <span id="budgetRemaining">Rp 0</span>
+          </div>
+          <div class="budget-bar-wrapper">
+            <div class="budget-bar" id="budgetBar"></div>
+          </div>
+          <button class="btn btn--ghost btn--sm budget-reset-btn" id="resetBudgetBtn">Ubah Anggaran</button>
+        </div>
+      </div>
     </section>
 
     <!-- ADD TRANSACTION FORM -->
@@ -67,9 +115,9 @@
           <div class="select-row">
             <select class="form-input form-select" id="category">
               <option value="">-- Select category --</option>
-              <option value="Food">🍔 Food</option>
-              <option value="Transport">🚌 Transport</option>
-              <option value="Fun">🎮 Fun</option>
+              <option value="Food">Food</option>
+              <option value="Transport">Transport</option>
+              <option value="Fun">Fun</option>
             </select>
             <button type="button" class="btn btn--outline btn--sm" id="addCategoryBtn" title="Add custom category">+ New</button>
           </div>
@@ -97,15 +145,7 @@
       </form>
     </section>
 
-    <!-- MONTH FILTER -->
-    <section class="card month-filter" aria-label="Month filter">
-      <div class="month-nav">
-        <button class="btn btn--outline btn--sm" id="prevMonth" aria-label="Previous month">&#8592; Prev</button>
-        <input class="form-input month-picker" type="month" id="monthPicker" aria-label="Select month" />
-        <button class="btn btn--outline btn--sm" id="nextMonth" aria-label="Next month">Next &#8594;</button>
-      </div>
-      <p class="month-total">Total: <strong id="monthTotal">Rp 0</strong></p>
-    </section>
+    
 
     <!-- TRANSACTION LIST -->
     <section class="card" aria-label="Transaction list">

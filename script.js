@@ -13,18 +13,25 @@
 
 // ─── CONSTANTS & STATE ───────────────────────────────────────────────────────
 
-const STORAGE_KEY_TXN  = 'budgetTracker_transactions';
-const STORAGE_KEY_CATS = 'budgetTracker_categories';
-const STORAGE_KEY_THEME = 'budgetTracker_theme';
+const STORAGE_KEY_TXN     = 'budgetTracker_transactions';
+const STORAGE_KEY_CATS    = 'budgetTracker_categories';
+const STORAGE_KEY_THEME   = 'budgetTracker_theme';
+const STORAGE_KEY_BUDGETS = 'budgetTracker_budgets';
 
 // Category emoji map (default + user-added categories get a fallback)
-const DEFAULT_EMOJI = { Food: '🍔', Transport: '🚌', Fun: '🎮' };
+const DEFAULT_EMOJI = { Food: '', Transport: '', Fun: '' };
 
 /** @type {Array<{id: string, name: string, amount: number, category: string, date: number}>} */
 let transactions = [];
 
 /** @type {string[]} */
 let customCategories = [];
+
+/**
+ * Monthly budgets keyed by "YYYY-MM".
+ * @type {Object.<string, number>}
+ */
+let monthlyBudgets = {};
 
 let chart = null; // Chart.js instance
 
@@ -78,6 +85,18 @@ const prevMonthBtn = $('prevMonth');
 const nextMonthBtn = $('nextMonth');
 const monthTotalEl = $('monthTotal');
 
+// Budget DOM refs
+const budgetInput          = $('budgetInput');
+const saveBudgetBtn        = $('saveBudgetBtn');
+const resetBudgetBtn       = $('resetBudgetBtn');
+const budgetError          = $('budgetError');
+const budgetSummary        = $('budgetSummary');
+const budgetAmountEl       = $('budgetAmount');
+const budgetSpentEl        = $('budgetSpent');
+const budgetRemainingEl    = $('budgetRemaining');
+const budgetRemainingLabel = $('budgetRemainingLabel');
+const budgetBar            = $('budgetBar');
+
 // Date input in form
 const inputDate = $('txnDate');
 
@@ -108,11 +127,13 @@ function init() {
 
 function loadData() {
   try {
-    transactions      = JSON.parse(localStorage.getItem(STORAGE_KEY_TXN))  || [];
-    customCategories  = JSON.parse(localStorage.getItem(STORAGE_KEY_CATS)) || [];
+    transactions      = JSON.parse(localStorage.getItem(STORAGE_KEY_TXN))     || [];
+    customCategories  = JSON.parse(localStorage.getItem(STORAGE_KEY_CATS))    || [];
+    monthlyBudgets    = JSON.parse(localStorage.getItem(STORAGE_KEY_BUDGETS)) || {};
   } catch {
     transactions     = [];
     customCategories = [];
+    monthlyBudgets   = {};
   }
 }
 
@@ -122,6 +143,10 @@ function saveTransactions() {
 
 function saveCategories() {
   localStorage.setItem(STORAGE_KEY_CATS, JSON.stringify(customCategories));
+}
+
+function saveBudgets() {
+  localStorage.setItem(STORAGE_KEY_BUDGETS, JSON.stringify(monthlyBudgets));
 }
 
 // ─── THEME (OPT-3) ────────────────────────────────────────────────────────────
@@ -161,7 +186,7 @@ function isDark() {
 function getCategoryEmoji(cat) {
   if (DEFAULT_EMOJI[cat]) return DEFAULT_EMOJI[cat];
   // Simple deterministic emoji fallback for custom cats
-  const pool = ['🛍️','💊','🏠','📚','💡','🎵','💪','✈️','🎁','🖥️'];
+  const pool = ['','','','','','','','','',''];
   let hash = 0;
   for (let i = 0; i < cat.length; i++) hash = (hash + cat.charCodeAt(i)) % pool.length;
   return pool[hash];
@@ -328,6 +353,62 @@ function renderBalance() {
   const monthFiltered = getFilteredTransactions();
   const monthSum = monthFiltered.reduce((sum, t) => sum + t.amount, 0);
   monthTotalEl.textContent = formatRp(monthSum);
+
+  renderBudget(monthSum);
+}
+
+// ─── BUDGET ───────────────────────────────────────────────────────────────────
+
+function renderBudget(monthSpent) {
+  const budget = monthlyBudgets[activeMonth];
+
+  if (budget === undefined) {
+    // No budget set for this month — show input form, hide summary
+    budgetSummary.hidden = true;
+    budgetInput.closest('.budget-input-group').hidden = false;
+    budgetInput.value = '';
+    budgetError.textContent = '';
+    return;
+  }
+
+  // Budget is set — hide input form, show summary
+  budgetInput.closest('.budget-input-group').hidden = true;
+  budgetSummary.hidden = false;
+
+  const remaining = budget - monthSpent;
+  const isOver    = remaining < 0;
+  const pct       = budget > 0 ? Math.min((monthSpent / budget) * 100, 100) : 0;
+
+  budgetAmountEl.textContent    = formatRp(budget);
+  budgetSpentEl.textContent     = formatRp(monthSpent);
+  budgetRemainingEl.textContent = formatRp(Math.abs(remaining));
+  budgetRemainingLabel.textContent = isOver ? 'Kelebihan' : 'Sisa';
+
+  budgetSummary.classList.toggle('budget-summary--over', isOver);
+  budgetBar.style.width = `${pct}%`;
+  budgetBar.classList.toggle('budget-bar--over', isOver);
+}
+
+function saveMonthBudget() {
+  const val = parseFloat(budgetInput.value);
+
+  if (!budgetInput.value || isNaN(val) || val < 0) {
+    budgetError.textContent = 'Masukkan nominal anggaran yang valid.';
+    return;
+  }
+
+  budgetError.textContent = '';
+  monthlyBudgets[activeMonth] = val;
+  saveBudgets();
+
+  // Re-render balance so budget summary updates
+  renderBalance();
+}
+
+function resetMonthBudget() {
+  delete monthlyBudgets[activeMonth];
+  saveBudgets();
+  renderBalance();
 }
 
 function renderList() {
@@ -581,6 +662,19 @@ function attachEventListeners() {
   customCategoryInput.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') { e.preventDefault(); saveCustomCategory(); }
     if (e.key === 'Escape') hideCustomCategoryInput();
+  });
+
+  // Budget controls
+  saveBudgetBtn.addEventListener('click', saveMonthBudget);
+
+  resetBudgetBtn.addEventListener('click', resetMonthBudget);
+
+  budgetInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); saveMonthBudget(); }
+  });
+
+  budgetInput.addEventListener('input', () => {
+    budgetError.textContent = '';
   });
 }
 
